@@ -1,532 +1,588 @@
 # KOI — KEEP OUT INTRUDERS
-### Backend Development & Frontend Integration Guide
 
-**Tagline:** Detect. Analyze. Defend.
-
-KOI (KEEP OUT INTRUDERS) merupakan platform cybersecurity monitoring dan analysis yang dirancang untuk membantu proses identifikasi, analisis, pemantauan, dan evaluasi ancaman keamanan.
-
-Dokumen ini menjadi panduan bagi tim Backend dalam mengembangkan layanan yang akan diintegrasikan dengan frontend KOI.
+**Nama proyek:** KEEP OUT INTRUDERS (KOI)  
+**Slogan:** Detect. Analyze. Defend.  
+**Jenis dokumen:** Kebutuhan Backend dan Panduan Integrasi Frontend  
+**Status:** Draf — nama endpoint dan format data di bawah merupakan usulan yang perlu disepakati oleh tim Frontend dan Backend.
 
 ---
 
-## 1. Project Overview
+## 1. Tujuan Dokumen
 
-Frontend KOI telah dikembangkan menggunakan:
+Dokumen ini menjelaskan kebutuhan backend berdasarkan frontend KOI yang telah dibuat. Dokumen ini ditujukan untuk membantu tim Backend memahami:
 
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Chart.js
-- Cytoscape.js
-- jsPDF
-- VS Code Live Server
+- modul frontend yang sudah tersedia;
+- data yang dibutuhkan oleh setiap modul;
+- layanan backend dan endpoint API yang perlu disiapkan;
+- cara frontend dan backend bertukar data; serta
+- fitur yang saat ini masih berupa simulasi dan belum menjadi fungsi keamanan sebenarnya.
+
+**Penting:** File ZIP frontend yang diberikan berisi antarmuka dan JavaScript yang berjalan di browser. Di dalamnya belum terdapat layanan backend yang berfungsi. Sebagian besar halaman masih menggunakan data contoh (dummy/mock data) atau pemrosesan lokal di browser. Endpoint dalam dokumen ini merupakan usulan, bukan endpoint yang sudah tersedia.
+
+## 2. Struktur Frontend Saat Ini
+
+Berdasarkan file ZIP yang diberikan, struktur frontend adalah:
+
+```text
+frontend/
+├── assets/
+│   └── KOI.jpeg
+├── css/
+│   └── style.css
+├── index.html
+└── js/
+    ├── components.js
+    ├── main.js
+    └── pages.js
+```
+
+### Teknologi Frontend
+
+- HTML5, CSS3, dan Vanilla JavaScript
+- Chart.js untuk grafik pada dashboard
+- Cytoscape.js untuk visualisasi threat graph
+- jsPDF untuk ekspor laporan PDF
+- VS Code Live Server untuk menjalankan frontend secara lokal
 
 Frontend tidak menggunakan Node.js, npm, Vite, maupun Next.js.
 
-**Penting:** Frontend saat ini masih menggunakan dummy/mock data untuk sebagian besar fitur. Backend perlu menyediakan API agar data dan proses analisis dapat berjalan secara nyata.
-
-## 2. Project Architecture
-
-Arsitektur yang direncanakan:
+## 3. Rancangan Arsitektur Sistem
 
 ```text
-                    KOI PLATFORM
-                         |
-              +----------+----------+
-              |                     |
-          FRONTEND               BACKEND
-        HTML/CSS/JS             API Service
-              |                     |
-              |      REST API       |
-              +---------------------+
-                         |
-             +-----------+-----------+
-             |           |           |
-          Database   Detection    Agent System
-                     Engine        / AI Agent
-             |           |           |
-             +-----------+-----------+
-                         |
-                 Analysis Results
-                         |
-                    FRONTEND
+Browser / KOI Frontend
+        |
+        | REST API (JSON / unggah file)
+        | WebSocket atau SSE (opsional untuk data langsung)
+        v
+Layanan Backend KOI
+        |
+        +-- Pengumpulan / Pemantauan Traffic
+        +-- Mesin Deteksi dan Analisis
+        +-- Analisis URL
+        +-- Analisis File / Sandbox Terisolasi
+        +-- Pemindai Source Code
+        +-- Threat Intelligence / IOC
+        +-- Pengelolaan Agent
+        +-- Pengelolaan Aturan Pertahanan
+        |
+        v
+Database / Penyimpanan
 ```
 
-Frontend bertanggung jawab atas:
-- Menampilkan dashboard dan visualisasi.
-- Mengirimkan permintaan analisis.
-- Mengirim file atau data yang akan dianalisis.
-- Menampilkan hasil deteksi dari backend.
-- Menampilkan status agent dan aktivitas sistem.
-- Mengelola interaksi pengguna.
+Tim Backend perlu menentukan framework, database, mekanisme tugas latar belakang, serta komponen analisis yang akan digunakan. Pilihan tersebut belum ditentukan oleh file frontend.
 
-Backend bertanggung jawab atas:
-- Pemrosesan dan analisis data.
-- Penyimpanan data.
-- Deteksi ancaman.
-- Pengelolaan agent.
-- Pengumpulan dan pemantauan network traffic.
-- Penyediaan REST API untuk frontend.
-- Pembuatan hasil analisis yang dapat ditampilkan dan diekspor.
+## 4. Konfigurasi Pengembangan Lokal
 
-## 3. Frontend Modules & Backend Requirements
+Contoh alamat untuk menjalankan sistem secara lokal:
 
-Berikut fitur frontend yang membutuhkan dukungan backend.
+| Komponen | Contoh alamat |
+|---|---|
+| Frontend (Live Server) | `http://127.0.0.1:5500` |
+| Backend API | `http://127.0.0.1:8000` |
+| Alamat dasar API | `http://127.0.0.1:8000/api` |
 
-### 3.1 Dashboard
+Alamat tersebut hanya contoh dan dapat disesuaikan dengan konfigurasi tim.
 
-**Kebutuhan backend:**
-- Total network traffic.
-- Total anomaly yang terdeteksi.
-- Total malicious traffic.
-- Total blocked traffic.
-- System health.
-- Recent security events.
-- Statistik aktivitas berdasarkan waktu.
+Backend perlu mengaktifkan CORS agar dapat menerima permintaan dari alamat Live Server yang digunakan. Pada lingkungan produksi, jangan menggunakan pengaturan CORS yang terlalu terbuka.
 
-**Endpoint yang diusulkan:**
+Frontend akan berkomunikasi dengan backend menggunakan Fetch API JavaScript. Unggah file menggunakan `multipart/form-data`, sedangkan endpoint data biasa menggunakan JSON.
 
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/dashboard/summary` | Mengambil statistik dashboard |
-| GET | `/api/dashboard/events` | Mengambil security events |
-| GET | `/api/system/health` | Memeriksa status layanan |
+## 5. Standar Komunikasi API
 
-### 3.2 Live Traffic Monitoring
-
-**Kebutuhan backend:**
-- Mengambil data network traffic.
-- Source IP dan Destination IP.
-- Protocol (TCP, UDP, DNS, ICMP).
-- Timestamp.
-- Packet size.
-- Traffic direction.
-- Traffic classification.
-- Status normal, suspicious, atau malicious.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/traffic` | Mengambil data traffic |
-| GET | `/api/traffic/stats` | Mengambil statistik traffic |
-| GET | `/api/traffic/{id}` | Mengambil detail traffic |
-
-Untuk pemantauan real-time, dapat dipertimbangkan penggunaan WebSocket atau Server-Sent Events (SSE).
-
-### 3.3 Anomaly Detection
-
-**Kebutuhan backend:**
-- Menganalisis aktivitas yang tidak normal.
-- Mengidentifikasi jenis anomaly.
-- Memberikan severity (Low, Medium, High, Critical).
-- Memberikan risk score.
-- Menampilkan waktu deteksi.
-- Menyimpan status investigasi.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/anomalies` | Mengambil daftar anomaly |
-| GET | `/api/anomalies/{id}` | Detail anomaly |
-| PATCH | `/api/anomalies/{id}` | Memperbarui status investigasi |
-
-### 3.4 Defense Center
-
-**Kebutuhan backend:**
-- Mengelola daftar IP yang diizinkan atau diblokir.
-- Menyimpan riwayat tindakan pertahanan.
-- Menampilkan status aturan pertahanan.
-- Memvalidasi tindakan sebelum diterapkan.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/defense/rules` | Mengambil daftar aturan |
-| POST | `/api/defense/rules` | Membuat aturan |
-| PATCH | `/api/defense/rules/{id}` | Memperbarui aturan |
-| DELETE | `/api/defense/rules/{id}` | Menghapus aturan |
-| GET | `/api/defense/history` | Mengambil riwayat tindakan |
-
-**Catatan keamanan:** Fungsi block/allow yang saat ini ada di frontend hanya simulasi. Penerapan aturan firewall sungguhan harus dilakukan backend dengan autentikasi, otorisasi, validasi, dan mekanisme keamanan yang sesuai.
-
-### 3.5 Agent Swarm
-
-**Kebutuhan backend:**
-- Mengelola daftar agent.
-- Menampilkan nama dan jenis agent.
-- Menampilkan status agent.
-- Menghitung jumlah task.
-- Menampilkan riwayat pekerjaan agent.
-- Menampilkan hasil analisis setiap agent.
-
-Agent yang ditampilkan pada frontend:
-
-1. Detection Agent
-2. Threat Intelligence Agent
-3. Analysis Agent
-4. Defense Agent
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/agents` | Mengambil daftar agent |
-| GET | `/api/agents/{id}` | Detail agent |
-| GET | `/api/agents/tasks` | Mengambil daftar task |
-| GET | `/api/agents/tasks/{id}` | Detail task |
-
-### 3.6 Labeling Center
-
-**Kebutuhan backend:**
-- Menyimpan data yang akan diberi label.
-- Menyimpan label Benign, Malicious, Suspicious, dan Unknown.
-- Mengelola perubahan label.
-- Menyimpan identitas sumber dan bukti pelabelan.
-- Menyediakan statistik distribusi label.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/labels` | Mengambil data labeling |
-| POST | `/api/labels` | Menambahkan label |
-| PATCH | `/api/labels/{id}` | Memperbarui label |
-| GET | `/api/labels/stats` | Statistik label |
-
-Label harus dapat dibedakan antara ground truth yang telah divalidasi dan hasil prediksi model.
-
-### 3.7 Detection Evaluation
-
-**Kebutuhan backend:**
-- Menghitung True Positive (TP).
-- Menghitung True Negative (TN).
-- Menghitung False Positive (FP).
-- Menghitung False Negative (FN).
-- Menghitung Accuracy.
-- Menghitung Precision.
-- Menghitung Recall.
-- Menghitung F1 Score.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/evaluation/summary` | Mengambil hasil evaluasi |
-| GET | `/api/evaluation/confusion-matrix` | Mengambil confusion matrix |
-
-Perhitungan harus menggunakan hasil prediksi model yang dibandingkan dengan ground truth yang telah divalidasi.
-
-### 3.8 URL Inspector
-
-**Kebutuhan backend:**
-- Menerima URL dari frontend.
-- Memvalidasi format URL.
-- Melakukan analisis karakteristik URL.
-- Mengidentifikasi indikator phishing atau malicious URL.
-- Menghasilkan risk score.
-- Menghasilkan klasifikasi.
-- Menyimpan riwayat analisis.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| POST | `/api/analyze/url` | Menganalisis URL |
-| GET | `/api/analyze/url/history` | Mengambil riwayat analisis |
-| GET | `/api/analyze/url/{id}` | Detail hasil analisis |
-
-**Catatan:** Analisis URL tidak boleh langsung mengakses URL yang dicurigai tanpa mekanisme isolasi dan pengamanan yang sesuai.
-
-### 3.9 File Analyzer
-
-**Kebutuhan backend:**
-- Menerima file yang diunggah.
-- Menghitung SHA-256.
-- Mengidentifikasi nama, ukuran, dan tipe file.
-- Melakukan pemeriksaan file.
-- Mengidentifikasi indikasi malware.
-- Menghasilkan hasil analisis.
-- Menyimpan riwayat analisis.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| POST | `/api/analyze/file` | Mengunggah dan menganalisis file |
-| GET | `/api/analyze/file/history` | Riwayat analisis file |
-| GET | `/api/analyze/file/{id}` | Detail analisis file |
-
-File mencurigakan harus dianalisis dalam lingkungan terisolasi. Jangan menjalankan file secara langsung pada host utama.
-
-### 3.10 Source Code Scanner
-
-**Kebutuhan backend:**
-- Menerima source code.
-- Memeriksa pola kode yang berpotensi berbahaya.
-- Mengidentifikasi suspicious function.
-- Mengidentifikasi hardcoded credentials.
-- Mengidentifikasi potensi command execution.
-- Memberikan severity dan lokasi temuan.
-- Menghasilkan laporan hasil scanning.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| POST | `/api/analyze/source` | Melakukan source code scanning |
-| GET | `/api/analyze/source/history` | Riwayat scanning |
-| GET | `/api/analyze/source/{id}` | Detail hasil scanning |
-
-### 3.11 Threat Graph
-
-**Kebutuhan backend:**
-- Menyediakan data node dan edge.
-- Menghubungkan IP address, domain, URL, dan file hash.
-- Menampilkan hubungan antarindikator.
-- Memberikan informasi setiap node.
-- Mendukung filter berdasarkan tipe indikator.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/threat-graph` | Mengambil data graph |
-| GET | `/api/threat-graph/{id}` | Detail node atau relasi |
-
-Format data harus mendukung struktur nodes dan edges agar dapat divisualisasikan oleh Cytoscape.js.
-
-### 3.12 OSINT / Threat Intelligence
-
-**Kebutuhan backend:**
-- Menyimpan Indicators of Compromise (IOC).
-- Mengelola IP, domain, URL, dan hash.
-- Mengelola classification dan risk level.
-- Menyimpan sumber informasi.
-- Menyimpan catatan dan bukti.
-- Mendukung pencarian dan filter.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/iocs` | Mengambil daftar IOC |
-| POST | `/api/iocs` | Menambahkan IOC |
-| GET | `/api/iocs/{id}` | Detail IOC |
-| PATCH | `/api/iocs/{id}` | Memperbarui IOC |
-| DELETE | `/api/iocs/{id}` | Menghapus IOC |
-
-### 3.13 Security Reports
-
-**Kebutuhan backend:**
-- Mengambil statistik keamanan.
-- Mengambil hasil anomaly detection.
-- Mengambil hasil analisis URL dan file.
-- Mengambil data IOC.
-- Mengambil hasil evaluasi model.
-- Menyediakan data untuk laporan PDF.
-
-**Endpoint yang diusulkan:**
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/api/reports/summary` | Mengambil ringkasan laporan |
-| GET | `/api/reports/data` | Mengambil data laporan |
-| GET | `/api/reports/{id}` | Detail laporan |
-
-Frontend saat ini memiliki mekanisme PDF export menggunakan jsPDF. Backend dapat menyediakan data terstruktur untuk kebutuhan laporan tersebut.
-
-### 3.14 Settings
-
-**Kebutuhan backend jika diperlukan:**
-- Autentikasi pengguna.
-- Informasi profil pengguna.
-- Role dan permission.
-- Konfigurasi sistem.
-
-Pengaturan tampilan frontend seperti compact interface dan animation toggle saat ini disimpan secara lokal di browser.
-
----
-
-## 4. API Response Standard
-
-Agar frontend dan backend memiliki format komunikasi yang konsisten, disarankan menggunakan JSON.
-
-Contoh response sukses:
+### 5.1 Contoh respons berhasil
 
 ```json
 {
   "success": true,
-  "message": "Data retrieved successfully",
-  "data": {
-    "total_traffic": 1250,
-    "malicious_traffic": 25,
-    "suspicious_traffic": 40,
-    "normal_traffic": 1185
-  }
+  "message": "Permintaan berhasil diproses",
+  "data": {}
 }
 ```
 
-Contoh response error:
+### 5.2 Contoh respons gagal
 
 ```json
 {
   "success": false,
-  "message": "Unable to process request",
+  "message": "Permintaan tidak dapat diproses",
   "error": {
     "code": "INVALID_INPUT",
-    "details": "The submitted data is invalid"
+    "details": "Data yang diperlukan belum lengkap"
   }
 }
 ```
 
-Gunakan HTTP status code yang sesuai, seperti:
+### 5.3 Kode status HTTP
 
-- `200` — Request berhasil.
-- `201` — Data berhasil dibuat.
-- `400` — Request tidak valid.
-- `401` — Belum terautentikasi.
-- `403` — Tidak memiliki izin.
-- `404` — Data tidak ditemukan.
-- `422` — Validasi data gagal.
-- `500` — Kesalahan internal server.
-
-Format di atas merupakan usulan kontrak API dan dapat disesuaikan bersama tim frontend.
-
-## 5. Frontend Integration
-
-Frontend dijalankan menggunakan VS Code Live Server.
-
-Contoh alamat:
-
-```text
-Frontend : http://127.0.0.1:5500
-Backend  : http://127.0.0.1:8000
-```
-
-Backend perlu mengaktifkan CORS agar dapat menerima request dari origin frontend.
-
-Contoh konfigurasi yang perlu diperhatikan:
-
-```text
-Allowed Origin:
-http://127.0.0.1:5500
-```
-
-Frontend akan menggunakan JavaScript Fetch API untuk mengirim request.
-
-Contoh komunikasi:
-
-```javascript
-const response = await fetch(
-    "http://127.0.0.1:8000/api/dashboard/summary"
-);
-
-const result = await response.json();
-
-if (result.success) {
-    console.log(result.data);
-}
-```
-
-Alamat backend nantinya dapat disesuaikan melalui konfigurasi frontend.
-
-## 6. Backend Development Priorities
-
-Untuk memudahkan integrasi, pengerjaan backend disarankan berdasarkan prioritas berikut:
-
-| Prioritas | Modul | Kebutuhan |
-|---|---|---|
-| High | API Configuration | Base URL dan komunikasi frontend-backend |
-| High | Dashboard | Statistik dan system health |
-| High | URL Analyzer | Analisis URL |
-| High | File Analyzer | Upload dan analisis file |
-| High | Traffic Monitoring | Data network traffic |
-| High | Anomaly Detection | Hasil deteksi anomaly |
-| Medium | Source Code Scanner | Analisis source code |
-| Medium | OSINT Center | Pengelolaan IOC |
-| Medium | Threat Graph | Relasi antarindikator |
-| Medium | Agent Swarm | Status dan task agent |
-| Medium | Labeling Center | Pengelolaan label |
-| Medium | Evaluation | Evaluasi model |
-| Medium | Defense Center | Pengelolaan aturan pertahanan |
-| Medium | Reports | Data laporan |
-
-Prioritas dapat berubah berdasarkan pembagian tugas dan kesiapan masing-masing komponen.
-
-## 7. Security Requirements
-
-Hal-hal yang harus diperhatikan dalam implementasi backend:
-
-1. Validasi seluruh input dari frontend.
-2. Batasi ukuran dan tipe file yang diunggah.
-3. Jangan mengeksekusi file mencurigakan pada host utama.
-4. Gunakan sandbox atau lingkungan virtual terisolasi untuk analisis berisiko.
-5. Lindungi endpoint yang dapat mengubah konfigurasi atau aturan pertahanan.
-6. Terapkan autentikasi dan otorisasi jika diperlukan.
-7. Hindari menyimpan password atau secret dalam source code.
-8. Simpan log aktivitas dan hasil analisis.
-9. Tangani error tanpa membocorkan informasi sensitif.
-10. Jangan menganggap hasil heuristic atau prediksi model sebagai ground truth.
-
-## 8. Current Frontend Status
-
-Status implementasi frontend saat ini:
-
-| Module | Status |
+| Kode | Keterangan |
 |---|---|
-| Dashboard | UI Completed — Mock Data |
-| Traffic Monitoring | UI Completed — Mock Data |
-| Anomaly Detection | UI Completed — Mock Data |
-| Defense Center | UI Completed — Local Simulation |
-| Agent Swarm | UI Completed — Mock Data |
-| Labeling Center | UI Completed — Local Data |
-| Detection Evaluation | UI Completed — Simulated Metrics |
-| URL Inspector | UI Completed — Heuristic Demo |
-| File Analyzer | UI Completed — SHA-256 in Browser |
-| Source Code Scanner | UI Completed — Heuristic Demo |
-| Threat Graph | UI Completed — Demo Graph |
-| OSINT Center | UI Completed — Local Data |
-| Security Reports | UI Completed — Demo Data |
-| Settings | UI Completed — Local Settings |
+| `200` | Permintaan berhasil |
+| `201` | Data berhasil dibuat |
+| `202` | Analisis diterima atau masuk antrean |
+| `400` | Permintaan tidak valid |
+| `401` | Belum terautentikasi |
+| `403` | Tidak memiliki izin |
+| `404` | Data tidak ditemukan |
+| `413` | Ukuran file terlalu besar |
+| `422` | Validasi input gagal |
+| `500` | Kesalahan internal server |
 
-**UI Completed tidak berarti backend atau kemampuan deteksi sudah tersedia.** Setiap modul masih membutuhkan integrasi sesuai kebutuhan di atas.
+Untuk proses analisis yang membutuhkan waktu, backend dapat mengembalikan status `202 Accepted` beserta `job_id`. Frontend kemudian dapat memeriksa status pekerjaan melalui endpoint status hingga proses selesai.
 
-## 9. Coordination Between Frontend and Backend
+## 6. Kebutuhan Backend Berdasarkan Modul
 
-Sebelum implementasi endpoint, tim Backend diharapkan menyepakati beberapa hal bersama tim Frontend:
+Seluruh alamat endpoint di bawah merupakan usulan. Nama endpoint, kolom data, sistem autentikasi, dan format respons perlu disepakati oleh kedua tim sebelum diterapkan.
 
-- Framework backend yang digunakan.
-- Database yang digunakan.
-- Format request dan response.
-- Daftar endpoint final.
-- Struktur data setiap modul.
-- Metode komunikasi real-time jika diperlukan.
-- Sistem autentikasi dan otorisasi.
-- Mekanisme penyimpanan hasil analisis.
-- Cara menjalankan seluruh sistem melalui localhost.
+### 6.1 Dashboard
 
-Setiap endpoint yang sudah selesai diharapkan disertai dokumentasi singkat dan contoh response agar dapat langsung diuji oleh tim Frontend.
+**Fungsi frontend:** Menampilkan ringkasan statistik, grafik traffic, status sistem, dan aktivitas keamanan terbaru.
 
-## 10. Definition of Done
+**Data yang dibutuhkan:**
+- Total traffic atau jumlah paket.
+- Jumlah anomaly yang terdeteksi.
+- Jumlah traffic berbahaya.
+- Jumlah traffic yang diblokir, jika pemblokiran nyata telah diterapkan.
+- Data traffic berdasarkan rentang waktu.
+- Status layanan sistem.
+- Aktivitas keamanan terbaru.
 
-Integrasi backend dianggap selesai apabila:
+**Usulan endpoint:**
 
-- Endpoint dapat diakses oleh frontend.
-- Data dari backend berhasil ditampilkan.
-- Request dan response mengikuti kontrak yang disepakati.
-- Error dapat ditangani oleh frontend.
-- Data penting tersimpan sesuai kebutuhan.
-- Fitur analisis menghasilkan output yang dapat diverifikasi.
-- Fitur yang membutuhkan keamanan telah memiliki validasi dan pembatasan akses.
-- Tidak ada ketergantungan pada dummy data untuk fungsi yang sudah diintegrasikan.
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/dashboard/summary` | Mengambil ringkasan statistik |
+| `GET` | `/api/dashboard/traffic-series` | Mengambil data grafik traffic |
+| `GET` | `/api/dashboard/events` | Mengambil aktivitas keamanan terbaru |
+| `GET` | `/api/system/health` | Memeriksa status layanan |
+
+### 6.2 Live Traffic Monitoring
+
+**Fungsi frontend:** Menampilkan dan menyaring catatan network traffic.
+
+**Data yang dibutuhkan pada setiap catatan:**
+- `id`
+- `timestamp`
+- `source_ip`
+- `destination_ip`
+- `protocol`
+- `size_bytes`
+- `direction`
+- `classification` atau `status`
+
+Tabel demo frontend saat ini menampilkan waktu, alamat sumber, alamat tujuan, protokol, ukuran, arah traffic, dan status.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/traffic` | Mengambil daftar traffic |
+| `GET` | `/api/traffic/stats` | Mengambil statistik traffic |
+| `GET` | `/api/traffic/{id}` | Mengambil detail traffic |
+
+Backend disarankan mendukung parameter seperti `limit`, `offset`, `protocol`, `status`, `source_ip`, `destination_ip`, `start_time`, dan `end_time`.
+
+Untuk pembaruan data secara langsung, tim dapat memilih WebSocket atau Server-Sent Events (SSE). Pengambilan data berkala melalui REST API juga dapat digunakan pada tahap awal.
+
+### 6.3 Anomaly Detection
+
+**Fungsi frontend:** Menampilkan anomaly yang terdeteksi, tingkat keparahan, skor risiko, status, dan detail temuan.
+
+**Data yang dibutuhkan:**
+- `id`
+- `timestamp`
+- `detection`
+- `source`
+- `type`
+- `severity`
+- `score`
+- `status`
+- `description`
+- Bukti atau ID traffic terkait jika tersedia.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/anomalies` | Mengambil daftar anomaly |
+| `GET` | `/api/anomalies/{id}` | Mengambil detail anomaly |
+| `PATCH` | `/api/anomalies/{id}` | Memperbarui status investigasi |
+
+Arti dan skala `score` harus didokumentasikan. Jangan menyebutnya sebagai probabilitas jika model belum dikalibrasi atau skor tersebut memang bukan nilai probabilitas.
+
+### 6.4 Defense Center
+
+**Fungsi frontend:** Mengelola daftar IP yang diizinkan atau diblokir serta menampilkan riwayat aktivitas pertahanan.
+
+**Data yang dibutuhkan:**
+- ID aturan.
+- Alamat IP atau CIDR.
+- Tindakan (`allow` atau `block`).
+- Alasan tindakan.
+- Status aturan.
+- Waktu pembuatan dan perubahan.
+- Pengguna atau layanan yang melakukan perubahan.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/defense/rules` | Mengambil daftar aturan |
+| `POST` | `/api/defense/rules` | Membuat aturan |
+| `PATCH` | `/api/defense/rules/{id}` | Memperbarui aturan |
+| `DELETE` | `/api/defense/rules/{id}` | Menghapus aturan |
+| `GET` | `/api/defense/history` | Mengambil riwayat tindakan |
+
+**Catatan keamanan:** Fungsi allow/block yang tersedia saat ini hanya berupa simulasi di browser. Perubahan firewall sungguhan harus dilakukan oleh komponen backend yang memiliki otorisasi, validasi input, pencatatan aktivitas, dan perlindungan agar tidak memutus akses yang sah. Jangan memberikan akses perintah firewall dengan hak istimewa secara langsung kepada browser.
+
+### 6.5 Agent Swarm
+
+**Fungsi frontend:** Menampilkan kartu agent, status, jumlah tugas, dan riwayat pekerjaan.
+
+Contoh jenis agent yang ditampilkan frontend:
+- Detection Agent
+- Threat Intelligence Agent
+- Analysis Agent
+- Defense Agent
+
+Nama-nama tersebut masih berupa contoh pada antarmuka. Keberadaannya belum membuktikan bahwa sistem multi-agent sungguhan telah berjalan.
+
+**Data yang dibutuhkan:**
+- ID dan nama agent.
+- Peran atau deskripsi agent.
+- Status agent.
+- Jumlah tugas.
+- Waktu aktivitas atau heartbeat terakhir.
+- ID tugas, jenis tugas, status, waktu mulai/selesai, dan ringkasan hasil.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/agents` | Mengambil daftar agent |
+| `GET` | `/api/agents/{id}` | Mengambil detail agent |
+| `GET` | `/api/agents/tasks` | Mengambil daftar tugas |
+| `GET` | `/api/agents/tasks/{id}` | Mengambil detail tugas |
+
+Tim perlu menyepakati pendekatan orkestrasi dan definisi agent yang benar-benar akan digunakan sebelum mengimplementasikan endpoint.
+
+### 6.6 Labeling Center
+
+**Fungsi frontend:** Menampilkan data dan memberikan label klasifikasi.
+
+**Label yang tersedia pada antarmuka:**
+- `Benign`
+- `Malicious`
+- `Suspicious`
+- `Unknown`
+
+**Data yang dibutuhkan:**
+- ID data dan jenis data.
+- Nilai indikator.
+- Label saat ini.
+- Sumber label.
+- Bukti atau catatan.
+- Pemeriksa atau pemberi label.
+- Waktu perubahan.
+- Status apakah label sudah diverifikasi sebagai ground truth.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/labels` | Mengambil daftar data berlabel |
+| `POST` | `/api/labels` | Menambahkan label |
+| `PATCH` | `/api/labels/{id}` | Memperbarui label |
+| `GET` | `/api/labels/stats` | Mengambil distribusi label |
+
+Label ground truth yang telah diverifikasi harus dibedakan dari prediksi model dan penilaian analis yang belum diverifikasi.
+
+### 6.7 Detection Evaluation
+
+**Fungsi frontend:** Menampilkan confusion matrix dan metrik evaluasi klasifikasi.
+
+**Data yang dibutuhkan:**
+- TP (True Positive)
+- TN (True Negative)
+- FP (False Positive)
+- FN (False Negative)
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ID dataset atau proses evaluasi.
+- Waktu evaluasi.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/evaluation/summary` | Mengambil metrik evaluasi |
+| `GET` | `/api/evaluation/confusion-matrix` | Mengambil nilai TP/TN/FP/FN |
+
+Metrik harus dihitung dari hasil prediksi model yang dibandingkan dengan ground truth yang telah diverifikasi. Nilai yang saat ini ditampilkan frontend masih berupa contoh.
+
+### 6.8 URL Inspector
+
+**Fungsi frontend:** Mengirim URL untuk dianalisis dan menampilkan hasil pemeriksaan.
+
+**Input yang dibutuhkan:**
+- String URL.
+
+**Data hasil yang dibutuhkan:**
+- ID dan waktu analisis.
+- URL atau hostname yang telah dinormalisasi.
+- Klasifikasi.
+- Skor risiko beserta penjelasan skalanya.
+- Indikator atau fitur yang terdeteksi.
+- Alasan temuan.
+- Status analisis.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `POST` | `/api/analyze/url` | Mengirim URL untuk dianalisis |
+| `GET` | `/api/analyze/url/{id}` | Mengambil hasil analisis |
+| `GET` | `/api/analyze/url/history` | Mengambil riwayat analisis |
+
+Pemeriksaan URL pada browser saat ini masih berupa demonstrasi heuristic sederhana. Backend perlu menentukan metode deteksi dan bukti yang digunakan.
+
+Jangan langsung mengunjungi atau mengambil konten URL yang dikirim pengguna dari lingkungan server tanpa pengamanan. Jika pengambilan URL diperlukan, backend harus melindungi sistem dari SSRF, akses jaringan privat, pengalihan ke layanan internal, DNS rebinding, dan konten berbahaya. Gunakan lingkungan analisis terisolasi jika diperlukan.
+
+### 6.9 File Analyzer
+
+**Fungsi frontend:** Mengunggah file dan menampilkan metadata serta nilai SHA-256.
+
+**Kemampuan frontend saat ini:** Menghitung SHA-256 menggunakan Web Crypto API. Proses ini hanya menghasilkan sidik jari file, bukan mendeteksi malware.
+
+**Kebutuhan backend:**
+- Menerima unggahan file.
+- Memvalidasi ukuran dan tipe file.
+- Menghitung atau memverifikasi SHA-256.
+- Menyimpan metadata file dan status analisis.
+- Melakukan analisis statis yang aman.
+- Mengirim file ke sandbox terisolasi jika fasilitas tersebut tersedia.
+- Mengembalikan temuan dan bukti analisis.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `POST` | `/api/analyze/file` | Mengunggah file dan memulai analisis |
+| `GET` | `/api/analyze/file/{id}` | Mengambil hasil atau status analisis |
+| `GET` | `/api/analyze/file/history` | Mengambil riwayat analisis |
+
+Gunakan `multipart/form-data` untuk unggahan file. Tentukan batas ukuran unggahan, tipe file yang diizinkan, kebijakan penyimpanan, dan prosedur penghapusan file.
+
+Jangan menjalankan file mencurigakan pada komputer utama atau proses backend biasa. Analisis dinamis harus menggunakan lingkungan yang benar-benar terisolasi.
+
+### 6.10 Source Code Scanner
+
+**Fungsi frontend:** Mengirim source code dan menampilkan temuan hasil pemindaian.
+
+**Kemampuan frontend saat ini:** Melakukan pencocokan pola sederhana. Fitur ini belum merupakan mesin analisis statis yang lengkap.
+
+**Data yang dibutuhkan pada setiap temuan:**
+- ID aturan.
+- Judul atau deskripsi.
+- Tingkat keparahan.
+- Nama file jika tersedia.
+- Nomor baris.
+- Potongan kode yang cocok, dengan rahasia disamarkan.
+- Rekomendasi perbaikan.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `POST` | `/api/analyze/source` | Mengirim source code untuk dipindai |
+| `GET` | `/api/analyze/source/{id}` | Mengambil hasil pemindaian |
+| `GET` | `/api/analyze/source/history` | Mengambil riwayat pemindaian |
+
+Perlakukan source code yang dikirim sebagai input tidak tepercaya. Jangan menjalankan kode tersebut sebagai bagian dari proses pemindaian.
+
+### 6.11 Threat Graph
+
+**Fungsi frontend:** Memvisualisasikan hubungan antarindikator menggunakan Cytoscape.js.
+
+**Struktur data graph yang dibutuhkan:**
+- `nodes`: entitas seperti IP, domain, URL, dan file hash.
+- `edges`: hubungan antarentitas yang didukung bukti.
+- Metadata node: tipe, nilai, klasifikasi, risiko, dan waktu.
+- Metadata edge: jenis hubungan, sumber, bukti, dan waktu.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/threat-graph` | Mengambil data node dan edge |
+| `GET` | `/api/threat-graph/nodes/{id}` | Mengambil detail node |
+| `GET` | `/api/threat-graph/edges/{id}` | Mengambil detail hubungan |
+
+Setiap hubungan harus memiliki sumber atau bukti yang dapat ditelusuri. Jangan membuat hubungan antarindikator hanya karena keduanya muncul dalam dataset yang sama.
+
+### 6.12 OSINT / Threat Intelligence Center
+
+**Fungsi frontend:** Menyimpan, mencari, menyaring, dan meninjau Indicators of Compromise (IOC).
+
+**Jenis IOC yang tersedia pada antarmuka:**
+- IP address
+- Domain
+- URL
+- Hash
+
+**Data yang dibutuhkan:**
+- ID IOC.
+- Jenis IOC.
+- Nilai IOC.
+- Klasifikasi atau tingkat risiko.
+- Sumber informasi.
+- Catatan.
+- Waktu pertama dan terakhir ditemukan.
+- Waktu pembuatan dan perubahan.
+- Bukti atau referensi.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/iocs` | Mengambil dan menyaring daftar IOC |
+| `POST` | `/api/iocs` | Menambahkan IOC |
+| `GET` | `/api/iocs/{id}` | Mengambil detail IOC |
+| `PATCH` | `/api/iocs/{id}` | Memperbarui IOC |
+| `DELETE` | `/api/iocs/{id}` | Menghapus IOC |
+
+Frontend saat ini menggunakan data contoh yang disimpan secara lokal. Belum ada pengumpulan data OSINT eksternal secara otomatis.
+
+### 6.13 Security Reports
+
+**Fungsi frontend:** Membuat ringkasan laporan PDF menggunakan jsPDF di browser.
+
+**Data backend yang dibutuhkan:**
+- Periode laporan.
+- Statistik dashboard.
+- Ringkasan traffic.
+- Ringkasan anomaly.
+- Ringkasan IOC.
+- Ringkasan analisis.
+- Metrik evaluasi.
+- Metadata pembuatan laporan.
+
+**Usulan endpoint:**
+
+| Metode | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/reports/summary` | Mengambil ringkasan untuk PDF |
+| `GET` | `/api/reports/data` | Mengambil data laporan terperinci |
+| `GET` | `/api/reports/{id}` | Mengambil metadata laporan tersimpan, jika digunakan |
+
+Pembuatan PDF saat ini dilakukan di frontend. Fitur pembuatan PDF di backend bersifat opsional dan diperlukan apabila tim ingin menyimpan atau membuat laporan dari sisi server.
+
+### 6.14 Settings
+
+Frontend saat ini menyimpan preferensi tampilan, seperti mode compact dan animasi, menggunakan `localStorage` pada browser.
+
+Untuk integrasi awal, modul ini belum membutuhkan endpoint backend.
+
+Jika sistem akun pengguna ditambahkan di kemudian hari, backend dapat menyediakan:
+- Profil pengguna.
+- Role dan hak akses.
+- Autentikasi dan pengelolaan sesi.
+- Preferensi pengguna yang disimpan di server.
+
+## 7. Urutan Prioritas Pengerjaan
+
+Berikut urutan integrasi yang disarankan:
+
+| Prioritas | Modul | Alasan |
+|---|---|---|
+| 1 | Koneksi API dan pemeriksaan status | Menyiapkan komunikasi frontend-backend |
+| 2 | Dashboard | Menguji format respons dan data ringkasan |
+| 3 | URL Inspector | Alur analisis utama |
+| 4 | File Analyzer | Alur unggah dan analisis file |
+| 5 | Traffic Monitoring | Pengumpulan dan pemantauan data |
+| 6 | Anomaly Detection | Menampilkan hasil deteksi |
+| 7 | Source Code Scanner | Fitur analisis tambahan |
+| 8 | OSINT / IOC | Penyimpanan indikator |
+| 9 | Threat Graph | Visualisasi hubungan indikator |
+| 10 | Agent Swarm | Menampilkan status orkestrasi |
+| 11 | Labeling dan Evaluation | Ground truth dan evaluasi model |
+| 12 | Defense Center | Tindakan pertahanan dengan kontrol ketat |
+| 13 | Reports | Menggabungkan data yang telah terintegrasi |
+
+Urutan ini merupakan rekomendasi, bukan ketentuan mutlak. Tim dapat menyesuaikannya berdasarkan pembagian tugas dan ketergantungan antarfitur.
+
+## 8. Target Integrasi Tahap Pertama
+
+Sebelum mengerjakan seluruh modul, tim Backend diharapkan menyediakan:
+
+1. Layanan backend yang dapat dijalankan di localhost.
+2. Endpoint pemeriksaan status, misalnya `GET /api/system/health`.
+3. Endpoint ringkasan dashboard, misalnya `GET /api/dashboard/summary`.
+4. Format respons JSON yang telah disepakati.
+5. Konfigurasi CORS untuk alamat Live Server frontend.
+6. Panduan menjalankan backend dan contoh respons API.
+
+Setelah itu, tim Frontend dapat menghubungkan dan menguji endpoint tersebut sebelum melanjutkan integrasi modul lainnya.
+
+## 9. Persyaratan Keamanan dan Operasional
+
+- Validasi seluruh input di backend. Validasi frontend saja tidak cukup.
+- Terapkan autentikasi dan otorisasi untuk operasi yang sensitif.
+- Batasi ukuran unggahan dan validasi penanganan file.
+- Simpan secret di luar source code.
+- Catat aktivitas keamanan dan administrasi yang penting.
+- Jangan menampilkan stack trace internal atau secret pada respons API.
+- Gunakan query database yang aman dan parameterized query.
+- Isolasi proses analisis malware dan URL.
+- Lindungi fitur pengambilan URL dari SSRF dan akses jaringan internal.
+- Terapkan timeout, rate limit, dan batas penggunaan sumber daya untuk proses analisis.
+- Tentukan kebijakan retensi dan penghapusan data.
+- Bedakan dengan jelas tindakan simulasi dan tindakan pertahanan yang benar-benar diterapkan.
+
+## 10. Status Implementasi Frontend
+
+Berdasarkan pemeriksaan file ZIP frontend:
+
+| Modul | Kondisi frontend saat ini | Kebutuhan integrasi backend |
+|---|---|---|
+| Dashboard | Statistik, grafik, dan aktivitas menggunakan data contoh | Ringkasan, data grafik, status sistem, dan aktivitas |
+| Live Traffic | Data traffic contoh dan fitur filter | Data traffic, statistik, dan pembaruan langsung |
+| Anomaly Detection | Data anomaly contoh dan fitur filter | Hasil deteksi dan pembaruan status |
+| Defense Center | Simulasi allow/block di browser | Penyimpanan aturan dan penerapan yang terotorisasi |
+| Agent Swarm | Kartu agent dan tugas menggunakan data contoh | Status agent dan data tugas |
+| Labeling Center | Label disimpan secara lokal di browser | Penyimpanan label dan statistik |
+| Detection Evaluation | Confusion matrix dan metrik simulasi | Hasil evaluasi berdasarkan label terverifikasi |
+| URL Inspector | Pemeriksaan heuristic di browser | Analisis URL di backend |
+| File Analyzer | Metadata dan SHA-256 di browser | Unggah file, analisis aman, dan temuan |
+| Source Code Scanner | Pencocokan pola di browser | Mesin pemindaian backend |
+| Threat Graph | Graph menggunakan data contoh | Node dan edge berdasarkan bukti |
+| OSINT Center | Data IOC lokal | Pengelolaan IOC yang tersimpan |
+| Security Reports | PDF dibuat di frontend menggunakan data contoh | Data laporan yang sudah terintegrasi |
+| Settings | Pengaturan lokal menggunakan `localStorage` | Belum diperlukan untuk tahap awal |
+
+## 11. Checklist Kesepakatan Tim Frontend dan Backend
+
+Sebelum implementasi, kedua tim perlu menyepakati hal-hal berikut:
+
+- [ ] Framework dan runtime backend.
+- [ ] Database dan metode penyimpanan.
+- [ ] Alamat dasar API dan versioning.
+- [ ] Daftar endpoint final beserta metode HTTP.
+- [ ] Struktur request dan response.
+- [ ] Sistem autentikasi dan otorisasi.
+- [ ] Origin CORS untuk pengembangan lokal.
+- [ ] Batas unggahan file dan kebijakan penyimpanan.
+- [ ] Metode komunikasi real-time jika diperlukan.
+- [ ] Status pekerjaan analisis dan mekanisme timeout.
+- [ ] Format respons error.
+- [ ] Cara menjalankan keseluruhan proyek secara lokal.
+
+Setiap endpoint yang selesai dibuat sebaiknya dilengkapi contoh request, contoh response, kode status yang mungkin dikembalikan, dan informasi autentikasi jika diperlukan.
 
 ---
 
-**KOI — KEEP OUT INTRUDERS**
-
+**KOI — KEEP OUT INTRUDERS**  
 *Detect. Analyze. Defend.*
 
-Dokumen ini merupakan panduan kebutuhan awal backend dan dapat diperbarui seiring perkembangan implementasi serta kesepakatan antara tim Frontend dan Backend.
+**Catatan dokumen:** README ini menjelaskan kebutuhan yang disimpulkan dari implementasi frontend yang diberikan serta usulan kontrak integrasi. Dokumen ini tidak menyatakan bahwa backend, endpoint, mesin deteksi, atau sistem agent telah selesai dibuat.
